@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.7](https://github.com/drodil/backstage-plugin-qeta/compare/v4.1.6...v4.1.7) (2026-11-29)
+
+
+### Bug Fixes
+
+* improve markdown editor readability ([9f8b29a](https://github.com/drodil/backstage-plugin-qeta/commit/9f8b29a0e518e5ca3c1592dde52695bad5554e53))
+
 ### [4.1.6](https://github.com/drodil/backstage-plugin-qeta/compare/v4.1.5...v4.1.6) (2026-11-23)
 
 
