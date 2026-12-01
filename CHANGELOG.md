@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.1.8](https://github.com/drodil/backstage-plugin-qeta/compare/v4.1.7...v4.1.8) (2026-12-01)
+
 ### [4.1.7](https://github.com/drodil/backstage-plugin-qeta/compare/v4.1.6...v4.1.7) (2026-11-29)
 
 
