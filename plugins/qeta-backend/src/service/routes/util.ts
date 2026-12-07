@@ -6,9 +6,7 @@ import {
 } from '@drodil/backstage-plugin-qeta-common';
 import { SignalsService } from '@backstage/plugin-signals-node';
 import { lookup } from 'mime-types';
-import sanitizeHtml from 'sanitize-html';
-import * as cheerio from 'cheerio';
-import { CheerioAPI } from 'cheerio';
+import { preview } from 'linkpeek';
 import { LoggerService } from '@backstage/backend-plugin-api';
 
 export const wrapAsync = async (fn: Function) => {
@@ -108,31 +106,16 @@ const imageURLToDataURL = async (
   return `data:${contentType};base64,${encoded}`;
 };
 
-const unrelativeURL = (path: string, url: URL): string => {
-  const isRelativePath = !path.startsWith('http');
-  if (isRelativePath) {
-    return `${url.origin}${path.startsWith('/') ? '' : '/'}${path}`;
-  }
-  return path;
-};
-
 const extractFavicon = async (
-  $: CheerioAPI,
+  favicon: string | null,
   url: URL,
   logger: LoggerService,
 ): Promise<string | undefined> => {
-  const favicon =
-    $('link[rel="icon"]').attr('href') ||
-    $('link[rel="shortcut icon"]').attr('href') ||
-    $('link[rel="apple-touch-icon"]').attr('href') ||
-    $('link[rel="apple-touch-icon-precomposed"]').attr('href') ||
-    $('link[rel="mask-icon"]').attr('href');
-
-  const faviconURLs = [
+  const faviconURLs = new Set([
     `${url.origin}/favicon.ico`, // most common location
-    favicon ? unrelativeURL(favicon, url) : undefined,
+    favicon ?? undefined, // declared icon, already resolved against the page URL
     `https://www.google.com/s2/favicons?domain=${url.hostname}&sz=16`, // google service as fallback
-  ];
+  ]);
 
   for (const faviconURL of faviconURLs) {
     if (!faviconURL) continue;
@@ -188,46 +171,26 @@ export const extractMetadata = async (
   favicon?: string;
 }> => {
   try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: 'text/html',
-      },
-      signal: AbortSignal.timeout(3000),
+    // linkpeek resolves relative URLs, decodes the page charset and stops
+    // reading at </head>. Private hosts stay allowed: intranet links are a
+    // normal use case inside Backstage (localhost is rejected by the routes).
+    const metadata = await preview(url.toString(), {
+      timeout: 3000,
+      allowPrivateIPs: true,
     });
-    if (!response.ok) {
+    if (metadata.statusCode < 200 || metadata.statusCode >= 300) {
       throw new Error(
-        `Failed to fetch metadata from ${url.toString()}: ${response.status} ${
-          response.statusText
+        `Failed to fetch metadata from ${url.toString()}: ${
+          metadata.statusCode
         }`,
       );
     }
 
-    const html = await response.text().then(dirty =>
-      sanitizeHtml(dirty, {
-        allowedTags: ['title', 'meta', 'link'],
-        allowedAttributes: {
-          meta: ['name', 'content', 'property'],
-          link: ['rel', 'href'],
-        },
-      }),
-    );
-
-    const $ = cheerio.load(html);
-    const title =
-      $('meta[property="og:title"]').attr('content') || $('title').text();
-    const content =
-      $('meta[property="og:description"]').attr('content') ||
-      $('meta[name="description"]').attr('content');
-    const image =
-      $('meta[property="og:image"]').attr('content') ||
-      $('meta[name="twitter:image"]').attr('content');
-    const favicon = await extractFavicon($, url, logger);
-
     return {
-      title,
-      content,
-      image,
-      favicon,
+      title: metadata.title ?? undefined,
+      content: metadata.description ?? undefined,
+      image: metadata.image ?? undefined,
+      favicon: await extractFavicon(metadata.favicon, url, logger),
     };
   } catch (e) {
     logExtractMetadataError(logger, url, e);
