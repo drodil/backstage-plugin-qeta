@@ -1063,6 +1063,8 @@ export const qetaTranslationRef = createTranslationRef({
       title: 'Review',
       description: 'Review posts that are possibly outdated.',
       errorLoading: 'Could not load posts for review',
+      empty: 'There are no posts to review',
+      noMatches: 'No posts match your search',
       table: {
         title: 'Title',
         author: 'Author',
