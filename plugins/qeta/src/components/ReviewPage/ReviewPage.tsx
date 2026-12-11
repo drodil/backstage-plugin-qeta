@@ -14,19 +14,61 @@ import {
 } from '@drodil/backstage-plugin-qeta-react';
 import { useRouteRef } from '@backstage/core-plugin-api';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
-import { Table, TableColumn } from '@backstage/core-components';
 import { Link } from 'react-router-dom';
 import {
   Alert,
   Box,
   ButtonIcon,
+  Cell,
+  CellText,
   Flex,
+  SearchField,
+  Table,
   Text,
   Tooltip,
   TooltipTrigger,
+  useTable,
+  type ColumnConfig,
+  type SortDescriptor,
 } from '@backstage/ui';
 import { RiCheckLine, RiForbidLine, RiDeleteBinLine } from '@remixicon/react';
 import { Post } from '@drodil/backstage-plugin-qeta-common';
+
+const compare = (a: Post, b: Post, column: string): number => {
+  switch (column) {
+    case 'title':
+      return a.title.localeCompare(b.title);
+    case 'author':
+      return a.author.localeCompare(b.author);
+    case 'created':
+      return new Date(a.created).getTime() - new Date(b.created).getTime();
+    case 'healthScore':
+      return (a.healthScore ?? 0) - (b.healthScore ?? 0);
+    default:
+      return 0;
+  }
+};
+
+/** @internal */
+export const sortPosts = (posts: Post[], sort: SortDescriptor): Post[] =>
+  posts.toSorted((a, b) =>
+    sort.direction === 'descending'
+      ? compare(b, a, sort.column.toString())
+      : compare(a, b, sort.column.toString()),
+  );
+
+/** @internal */
+export const searchPosts = (posts: Post[], search: string): Post[] => {
+  const query = search.trim().toLowerCase();
+  if (!query) {
+    return posts;
+  }
+  return posts.filter(
+    post =>
+      post.title.toLowerCase().includes(query) ||
+      post.author.toLowerCase().includes(query),
+  );
+};
 
 export const ReviewPage = () => {
   const { t } = useTranslationRef(qetaTranslationRef);
@@ -90,68 +132,95 @@ export const ReviewPage = () => {
     setOpenDeleteModal(true);
   };
 
-  const columns: TableColumn<Post>[] = [
+  const columnConfig: ColumnConfig<Post>[] = [
     {
-      title: t('reviewPage.table.title'),
-      field: 'title',
-      render: row => <Link to={getPostLink(row)}>{row.title}</Link>,
+      id: 'title',
+      label: t('reviewPage.table.title'),
+      isRowHeader: true,
+      isSortable: true,
+      cell: row => (
+        <Cell>
+          <Link to={getPostLink(row)}>{row.title}</Link>
+        </Cell>
+      ),
     },
     {
-      title: t('reviewPage.table.author'),
-      field: 'author',
-      render: row => <UserLink entityRef={row.author} />,
+      id: 'author',
+      label: t('reviewPage.table.author'),
+      isSortable: true,
+      cell: row => (
+        <Cell>
+          <UserLink entityRef={row.author} />
+        </Cell>
+      ),
     },
     {
-      title: t('reviewPage.table.created'),
-      field: 'created',
-      render: row => <RelativeTimeWithTooltip value={row.created} />,
+      id: 'created',
+      label: t('reviewPage.table.created'),
+      isSortable: true,
+      cell: row => (
+        <Cell>
+          <RelativeTimeWithTooltip value={row.created} />
+        </Cell>
+      ),
     },
     {
-      title: t('reviewPage.table.healthScore'),
-      field: 'healthScore',
-      render: row => `${row.healthScore ?? 0}%`,
+      id: 'healthScore',
+      label: t('reviewPage.table.healthScore'),
+      isSortable: true,
+      cell: row => <CellText title={`${row.healthScore ?? 0}%`} />,
     },
     {
-      title: t('reviewPage.table.actions'),
-      field: 'actions',
-      render: row => (
-        <Flex gap="2">
-          <TooltipTrigger>
-            <ButtonIcon
-              aria-label={t('contentHealth.markValid')}
-              size="small"
-              variant="tertiary"
-              onPress={() => openMarkValid(row)}
-              icon={<RiCheckLine size={16} />}
-            />
-            <Tooltip>{t('contentHealth.markValid')}</Tooltip>
-          </TooltipTrigger>
-          <TooltipTrigger>
-            <ButtonIcon
-              aria-label={t('contentHealth.markObsolete')}
-              size="small"
-              variant="tertiary"
-              onPress={() => openMarkObsolete(row)}
-              icon={<RiForbidLine size={16} />}
-            />
-            <Tooltip>{t('contentHealth.markObsolete')}</Tooltip>
-          </TooltipTrigger>
-          {row.canDelete && (
+      id: 'actions',
+      label: t('reviewPage.table.actions'),
+      cell: row => (
+        <Cell>
+          <Flex gap="2">
             <TooltipTrigger>
               <ButtonIcon
-                aria-label={t('deleteModal.deleteButton')}
+                aria-label={t('contentHealth.markValid')}
                 size="small"
                 variant="tertiary"
-                onPress={() => openDelete(row)}
-                icon={<RiDeleteBinLine size={16} />}
+                onPress={() => openMarkValid(row)}
+                icon={<RiCheckLine size={16} />}
               />
-              <Tooltip>{t('deleteModal.deleteButton')}</Tooltip>
+              <Tooltip>{t('contentHealth.markValid')}</Tooltip>
             </TooltipTrigger>
-          )}
-        </Flex>
+            <TooltipTrigger>
+              <ButtonIcon
+                aria-label={t('contentHealth.markObsolete')}
+                size="small"
+                variant="tertiary"
+                onPress={() => openMarkObsolete(row)}
+                icon={<RiForbidLine size={16} />}
+              />
+              <Tooltip>{t('contentHealth.markObsolete')}</Tooltip>
+            </TooltipTrigger>
+            {row.canDelete && (
+              <TooltipTrigger>
+                <ButtonIcon
+                  aria-label={t('deleteModal.deleteButton')}
+                  size="small"
+                  variant="tertiary"
+                  onPress={() => openDelete(row)}
+                  icon={<RiDeleteBinLine size={16} />}
+                />
+                <Tooltip>{t('deleteModal.deleteButton')}</Tooltip>
+              </TooltipTrigger>
+            )}
+          </Flex>
+        </Cell>
       ),
     },
   ];
+
+  const { tableProps, search } = useTable<Post>({
+    mode: 'complete',
+    data: loading ? undefined : (response?.posts ?? []),
+    paginationOptions: { pageSize: 10 },
+    sortFn: sortPosts,
+    searchFn: searchPosts,
+  });
 
   if (!canReview) {
     return null;
@@ -172,13 +241,28 @@ export const ReviewPage = () => {
       <Box mb="4">
         <Text variant="body-medium">{t('reviewPage.description')}</Text>
       </Box>
-      <Table
-        options={{ paging: true, pageSize: 10, search: true }}
-        data={response?.posts || []}
-        columns={columns}
-        title={t('reviewPage.title')}
-        isLoading={loading}
-      />
+      <Flex direction="column" gap="3">
+        <Text as="h2" variant="title-small">
+          {t('reviewPage.title')}
+        </Text>
+        <SearchField
+          aria-label={t('common.search')}
+          placeholder={t('common.search')}
+          value={search.value}
+          onChange={search.onChange}
+        />
+        <Table
+          columnConfig={columnConfig}
+          emptyState={
+            <Text>
+              {search.value.trim()
+                ? t('reviewPage.noMatches')
+                : t('reviewPage.empty')}
+            </Text>
+          }
+          {...tableProps}
+        />
+      </Flex>
 
       {selectedPost && (
         <>
