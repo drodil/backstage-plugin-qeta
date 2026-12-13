@@ -55,7 +55,7 @@
     "ajv": "^8.12.0",
     "cross-fetch": "^4.0.0",
     "file-type": "22.3.0",
-    "qs": "^6.17.0"
+    "qs": "^6.17.2"
   },
   "peerDependencies": {
     "@backstage/catalog-model": "^1.10.3"
