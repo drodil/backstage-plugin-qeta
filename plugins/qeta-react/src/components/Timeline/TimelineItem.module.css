@@ -12,7 +12,7 @@
   }
 
   .root:hover {
-    background-color: var(--bui-bg-surface-2);
+    background-color: var(--bui-bg-neutral-1-hover);
   }
 
   .root:last-child {

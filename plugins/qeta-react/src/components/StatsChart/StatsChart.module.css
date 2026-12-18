@@ -4,11 +4,11 @@
   }
 
   .tooltipWrapper {
-    background-color: var(--bui-bg-surface-1) !important;
+    background-color: var(--bui-bg-neutral-1) !important;
     border: none !important;
     padding: var(--bui-space-2);
     border-radius: var(--bui-radius-1);
-    box-shadow: var(--bui-shadow-2, 0 2px 8px rgba(0, 0, 0, 0.2));
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   }
 
   .statButtons {
@@ -50,7 +50,7 @@
     justify-content: center;
     background-color: color-mix(
       in srgb,
-      var(--bui-bg-surface-1) 85%,
+      var(--bui-bg-neutral-1) 85%,
       transparent
     );
     z-index: 1;

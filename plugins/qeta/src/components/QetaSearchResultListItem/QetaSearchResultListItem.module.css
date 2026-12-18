@@ -22,7 +22,7 @@
   .title {
     margin: 0 0 var(--bui-space-1) 0;
     font-size: var(--bui-font-size-4);
-    font-weight: var(--bui-font-weight-semibold);
+    font-weight: var(--bui-font-weight-bold);
   }
 
   .excerptMeta {
