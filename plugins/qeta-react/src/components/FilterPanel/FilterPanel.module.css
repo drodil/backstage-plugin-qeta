@@ -5,7 +5,7 @@
     margin-bottom: var(--bui-space-8);
     border: 1px solid var(--bui-border-1);
     border-radius: var(--bui-radius-1);
-    background-color: var(--bui-bg-surface-1);
+    background-color: var(--bui-bg-neutral-1);
   }
 
   .label {

@@ -5,12 +5,12 @@
   }
 
   .draft {
-    background-color: var(--bui-bg-warning);
-    color: var(--bui-fg-warning-on-solid);
+    background-color: var(--bui-warning-bg-subdued);
+    color: var(--bui-warning-fg-subdued);
   }
 
   .deleted {
-    background-color: var(--bui-bg-danger);
-    color: var(--bui-fg-danger-on-solid);
+    background-color: var(--bui-negative-bg-subdued);
+    color: var(--bui-negative-fg-subdued);
   }
 }

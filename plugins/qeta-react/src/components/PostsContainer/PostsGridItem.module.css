@@ -133,7 +133,7 @@
       var(--bui-bg-neutral-3) 50%,
       var(--bui-bg-neutral-4) 100%
     );
-    color: var(--bui-fg-tertiary);
+    color: var(--bui-fg-secondary);
     border-bottom: 1px solid var(--bui-border-1);
   }
 }
